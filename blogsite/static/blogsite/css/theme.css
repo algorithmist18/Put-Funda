@@ -775,7 +775,7 @@
 
 .pf-question-text {
 	font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
-	font-weight: 600;
+	font-weight: 400;
 	font-size: 30px;
 	line-height: 1.4;
 }
@@ -785,18 +785,6 @@
 	border-radius: 3px;
 	border: 1px solid var(--pf-hairline);
 }
-
-.pf-hangman-mask {
-	font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
-	font-style: italic;
-	font-size: 25px;
-	font-weight: 500;
-	letter-spacing: 3px;
-	color: var(--pf-text-muted);
-	margin-top: 10px;
-	word-break: break-all;
-}
-
 
 .pf-answer-row {
 	display: flex;
