@@ -694,24 +694,6 @@ def is_correct(submission, question):
 	# Answer does not match with anything
 	return False
 
-# Method to build a hangman-style letter-count hint for a question's
-# answer - an apostrophe per letter, a wider gap between words, and any
-# other punctuation in the answer (e.g. a hyphen) shown as-is
-def hangman_mask(answer):
-
-	tokens = []
-
-	for ch in answer:
-
-		if ch.isalnum():
-			tokens.append("'")
-		elif ch == ' ':
-			tokens.append('   ')
-		else:
-			tokens.append(ch)
-
-	return ' '.join(tokens)
-
 # Method to return similarity of two strings
 def similarity_quotient(str1, str2): 
 
@@ -802,7 +784,6 @@ def play_contest(request):
 
 			# Update context
 			args['question'] = next_question
-			args['hangman_mask'] = hangman_mask(next_question.answer)
 			return render(request, 'quiz_play_contest.html', args)
 
 	else: 
@@ -821,7 +802,6 @@ def play_contest(request):
 
 		else:
 
-			args['hangman_mask'] = hangman_mask(question.answer)
 			return render(request, 'quiz_play_contest.html', args)
 
 # Method to return a list of users which participated in the contest
