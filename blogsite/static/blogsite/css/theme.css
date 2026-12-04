@@ -827,6 +827,13 @@
 	color: var(--pf-teal-light);
 }
 
+@media (max-width: 640px) {
+
+	.pf-question-text {
+		font-size: 22px;
+	}
+}
+
 /* ---------- Two-column layout ---------- */
 
 .pf-grid {
