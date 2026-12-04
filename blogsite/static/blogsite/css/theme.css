@@ -880,8 +880,15 @@
 	transform: translateY(-2px);
 }
 
+.pf-contest-card-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 14px;
+}
+
 .pf-contest-card-genre {
-	align-self: flex-start;
 	font-family: 'Crimson Pro', Georgia, serif;
 	font-weight: 700;
 	font-size: 11px;
@@ -891,7 +898,28 @@
 	background: var(--pf-blue-bg);
 	border-radius: 999px;
 	padding: 4px 11px;
-	margin-bottom: 14px;
+	white-space: nowrap;
+}
+
+.pf-contest-card-status {
+	font-family: 'Crimson Pro', Georgia, serif;
+	font-weight: 700;
+	font-size: 11px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.pf-contest-card-status--live {
+	color: var(--pf-teal-light);
+}
+
+.pf-contest-card-status--upcoming {
+	color: var(--pf-rust);
+}
+
+.pf-contest-card-status--ended {
+	color: var(--pf-text-muted);
 }
 
 .pf-contest-card-name {

@@ -110,10 +110,12 @@ def homepage(request):
 
 			first_question = QuizQuestion.objects.filter(contest = contest).order_by('id').first()
 			contest.first_question_id = first_question.id if first_question else None
+			contest.carousel_status = 'live'
 			active_contests.append(contest)
 
 		elif time_difference > contest.valid_for and len(past_contests) < 10:
 
+			contest.carousel_status = 'ended'
 			past_contests.append(contest)
 
 
@@ -122,14 +124,25 @@ def homepage(request):
 		question_count = QuizQuestion.objects.filter(contest = contest).count()
 
 		if question_count >= 10:
+
+			# Same per-card info as the active/past loop above
+			contest.question_count = question_count
+			contest.approx_minutes = max(1, round(question_count * contest.time_per_question / 60))
+			contest.carousel_status = 'upcoming'
 			new_contests.append(contest)
 
 	# Question of the Day is hidden for now (being saved for a later
 	# release) - see blog/urls.py. Not computed here since the homepage no
 	# longer shows it.
 
+	# The homepage carousel shows every contest - live ones first (so the
+	# thing you can actually play right now is never scrolled out of
+	# sight), then upcoming, then past.
+	carousel_contests = active_contests + new_contests + past_contests
+
 	response['blog_posts'] = blog_posts
 	response['users'] = users
+	response['carousel_contests'] = carousel_contests
 	response['new_contests'] = new_contests
 	response['active_contests'] = active_contests
 	response['past_contests'] = past_contests

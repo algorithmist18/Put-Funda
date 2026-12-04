@@ -1,28 +1,44 @@
 {% extends 'home.html' %}
 {% block content %}
 
-	<div class="pf-section-label pf-section-label--first"><span>Play now</span></div>
+	<div class="pf-section-label pf-section-label--first"><span>Contests</span></div>
 
-	{% if active_contests %}
+	{% if carousel_contests %}
 	<div class="pf-carousel">
-		{% for contest in active_contests %}
+		{% for contest in carousel_contests %}
 		<div class="pf-contest-card">
-			<span class="pf-contest-card-genre">{{ contest.genre }}</span>
+			<div class="pf-contest-card-top">
+				<span class="pf-contest-card-genre">{{ contest.genre }}</span>
+				{% if contest.carousel_status == 'live' %}
+				<span class="pf-contest-card-status pf-contest-card-status--live">Live now</span>
+				{% elif contest.carousel_status == 'upcoming' %}
+				<span class="pf-contest-card-status pf-contest-card-status--upcoming">Upcoming</span>
+				{% else %}
+				<span class="pf-contest-card-status pf-contest-card-status--ended">Ended</span>
+				{% endif %}
+			</div>
 			<div class="pf-contest-card-name">{{ contest.name|default:contest.genre }}</div>
-			<div class="pf-contest-card-meta">by {{ contest.host.username }}</div>
+			<div class="pf-contest-card-meta">
+				by {{ contest.host.username }}
+				{% if contest.carousel_status == 'upcoming' %}&middot; starts {{ contest.time }}{% endif %}
+			</div>
 			<div class="pf-contest-card-stats">
 				<span>{{ contest.question_count }} question{{ contest.question_count|pluralize }}</span>
 				<span>&middot;</span>
 				<span>~{{ contest.approx_minutes }} min</span>
 			</div>
-			{% if contest.first_question_id %}
+			{% if contest.carousel_status == 'live' and contest.first_question_id %}
 			<a class="pf-btn pf-btn--accent pf-btn--block" href="{% url 'play_contest' %}?contest_id={{ contest.id }}&question_id={{ contest.first_question_id }}">Play now</a>
+			{% elif contest.carousel_status == 'upcoming' %}
+			<a class="pf-btn pf-btn--block" href="{% url 'view_contest' %}?contest_id={{ contest.id }}">View contest</a>
+			{% else %}
+			<a class="pf-btn pf-btn--block" href="{% url 'view_contest' %}?contest_id={{ contest.id }}">View results</a>
 			{% endif %}
 		</div>
 		{% endfor %}
 	</div>
 	{% else %}
-	<p class="pf-note pf-muted">No contests are live right now - check back soon.</p>
+	<p class="pf-note pf-muted">No contests yet - check back soon.</p>
 	{% endif %}
 
 	<div class="pf-section-label"><span>Latest posts</span></div>
