@@ -1,125 +1,104 @@
 {% extends 'home.html' %}
 {% block content %}
 
-	<div class="pf-grid">
+	<div class="pf-section-label pf-section-label--first"><span>Play now</span></div>
 
-		<div>
-			<div class="pf-section-label pf-section-label--first"><span>Latest posts</span></div>
-
-			{% for post in blog_posts %}
-			<div class="pf-card pf-post">
-				<div class="pf-post-title">{{ post.title }}</div>
-				<div class="pf-post-meta">
-					by
-					{% if post.anon %}
-						anonymous
-					{% else %}
-						<a class="pf-link" href="{% url 'show_user' %}?user={{ post.author.username }}">{{ post.author }}</a>
-					{% endif %}
-					&middot; {{ post.time }}
-				</div>
-				<div class="pf-post-body">{{ post.content|safe }}</div>
-				<div class="pf-post-footer">&hearts; {{ post.likes }}</div>
+	{% if active_contests %}
+	<div class="pf-carousel">
+		{% for contest in active_contests %}
+		<div class="pf-contest-card">
+			<span class="pf-contest-card-genre">{{ contest.genre }}</span>
+			<div class="pf-contest-card-name">{{ contest.name|default:contest.genre }}</div>
+			<div class="pf-contest-card-meta">by {{ contest.host.username }}</div>
+			<div class="pf-contest-card-stats">
+				<span>{{ contest.question_count }} question{{ contest.question_count|pluralize }}</span>
+				<span>&middot;</span>
+				<span>~{{ contest.approx_minutes }} min</span>
 			</div>
-			{% empty %}
-			<p class="pf-note pf-muted">No posts yet.</p>
-			{% endfor %}
+			{% if contest.first_question_id %}
+			<a class="pf-btn pf-btn--accent pf-btn--block" href="{% url 'play_contest' %}?contest_id={{ contest.id }}&question_id={{ contest.first_question_id }}">Play now</a>
+			{% endif %}
 		</div>
-
-		<div>
-			{% if active_contests %}
-			<div class="pf-section-label pf-section-label--first"><span>Active contests</span></div>
-			<div class="pf-card">
-				<table class="pf-table">
-					<thead><tr><th>Name</th><th>Genre</th><th>Host</th></tr></thead>
-					<tbody>
-						{% for contest in active_contests %}
-						<tr>
-							<td>
-								{% if contest.first_question_id %}
-								<a class="pf-link" href="{% url 'play_contest' %}?contest_id={{ contest.id }}&question_id={{ contest.first_question_id }}">{{ contest.name|default:contest.genre }}</a>
-								{% else %}
-								{{ contest.name|default:contest.genre }}
-								{% endif %}
-							</td>
-							<td>{{ contest.genre }}</td>
-							<td>{{ contest.host.username }}</td>
-						</tr>
-						{% endfor %}
-					</tbody>
-				</table>
-			</div>
-			{% endif %}
-
-			{% if new_contests %}
-			<div class="pf-section-label{% if not active_contests %} pf-section-label--first{% endif %}"><span>Upcoming contests</span></div>
-			<div class="pf-card">
-				<table class="pf-table">
-					<thead><tr><th>Name</th><th>Genre</th><th>Host</th><th>Time</th></tr></thead>
-					<tbody>
-						{% for contest in new_contests %}
-						<tr>
-							<td><a class="pf-link" href="{% url 'view_contest' %}?contest_id={{ contest.id }}">{{ contest.name|default:contest.genre }}</a></td>
-							<td>{{ contest.genre }}</td>
-							<td>{{ contest.host.username }}</td>
-							<td>{{ contest.time }}</td>
-						</tr>
-						{% endfor %}
-					</tbody>
-				</table>
-			</div>
-			{% endif %}
-
-			{% if past_contests %}
-			<div class="pf-section-label{% if not active_contests and not new_contests %} pf-section-label--first{% endif %}"><span>Past contests</span></div>
-			<div class="pf-card">
-				<table class="pf-table">
-					<thead><tr><th>Name</th><th>Genre</th><th>Host</th></tr></thead>
-					<tbody>
-						{% for contest in past_contests %}
-						<tr>
-							<td><a class="pf-link" href="{% url 'view_contest' %}?contest_id={{ contest.id }}">{{ contest.name|default:contest.genre }}</a></td>
-							<td>{{ contest.genre }}</td>
-							<td>{{ contest.host.username }}</td>
-						</tr>
-						{% endfor %}
-					</tbody>
-				</table>
-			</div>
-			{% endif %}
-
-			<div class="pf-section-label{% if not active_contests and not new_contests and not past_contests %} pf-section-label--first{% endif %}"><span>Leaderboard</span></div>
-			<div class="pf-card">
-				<table class="pf-table">
-					<thead><tr><th>Player</th><th>Contests played</th><th>Accuracy</th></tr></thead>
-					<tbody>
-						{% for u in users %}
-						<tr>
-							<td>{{ u.username }}</td>
-							<td>{{ u.contests_played }}</td>
-							<td>{{ u.accuracy }}%</td>
-						</tr>
-						{% empty %}
-						<tr><td colspan="3" class="pf-note pf-muted">No one has played a contest yet.</td></tr>
-						{% endfor %}
-					</tbody>
-				</table>
-			</div>
-		</div>
-
+		{% endfor %}
 	</div>
+	{% else %}
+	<p class="pf-note pf-muted">No contests are live right now - check back soon.</p>
+	{% endif %}
 
-<script type="text/javascript">
+	<div class="pf-section-label"><span>Latest posts</span></div>
 
-	// Round off rating values
-	var ratings = document.getElementsByClassName("rating");
+	{% for post in blog_posts %}
+	<div class="pf-card pf-post">
+		<div class="pf-post-title">{{ post.title }}</div>
+		<div class="pf-post-meta">
+			by
+			{% if post.anon %}
+				anonymous
+			{% else %}
+				<a class="pf-link" href="{% url 'show_user' %}?user={{ post.author.username }}">{{ post.author }}</a>
+			{% endif %}
+			&middot; {{ post.time }}
+		</div>
+		<div class="pf-post-body">{{ post.content|safe }}</div>
+		<div class="pf-post-footer">&hearts; {{ post.likes }}</div>
+	</div>
+	{% empty %}
+	<p class="pf-note pf-muted">No posts yet.</p>
+	{% endfor %}
 
-	for (let i = 0; i < ratings.length; i++) {
+	{% if new_contests %}
+	<div class="pf-section-label"><span>Upcoming contests</span></div>
+	<div class="pf-card">
+		<table class="pf-table">
+			<thead><tr><th>Name</th><th>Genre</th><th>Host</th><th>Time</th></tr></thead>
+			<tbody>
+				{% for contest in new_contests %}
+				<tr>
+					<td><a class="pf-link" href="{% url 'view_contest' %}?contest_id={{ contest.id }}">{{ contest.name|default:contest.genre }}</a></td>
+					<td>{{ contest.genre }}</td>
+					<td>{{ contest.host.username }}</td>
+					<td>{{ contest.time }}</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+	{% endif %}
 
-		let rating = Number(ratings[i].innerHTML);
-		ratings[i].innerHTML = rating.toFixed(0);
-	}
+	{% if past_contests %}
+	<div class="pf-section-label"><span>Past contests</span></div>
+	<div class="pf-card">
+		<table class="pf-table">
+			<thead><tr><th>Name</th><th>Genre</th><th>Host</th></tr></thead>
+			<tbody>
+				{% for contest in past_contests %}
+				<tr>
+					<td><a class="pf-link" href="{% url 'view_contest' %}?contest_id={{ contest.id }}">{{ contest.name|default:contest.genre }}</a></td>
+					<td>{{ contest.genre }}</td>
+					<td>{{ contest.host.username }}</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+	{% endif %}
 
-</script>
+	<div class="pf-section-label"><span>Leaderboard</span></div>
+	<div class="pf-card">
+		<table class="pf-table">
+			<thead><tr><th>Player</th><th>Contests played</th><th>Accuracy</th></tr></thead>
+			<tbody>
+				{% for u in users %}
+				<tr>
+					<td>{{ u.username }}</td>
+					<td>{{ u.contests_played }}</td>
+					<td>{{ u.accuracy }}%</td>
+				</tr>
+				{% empty %}
+				<tr><td colspan="3" class="pf-note pf-muted">No one has played a contest yet.</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
 
 {% endblock %}

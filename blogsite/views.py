@@ -96,6 +96,11 @@ def homepage(request):
 		if question_count < 10:
 			continue
 
+		# Used by the homepage's contest carousel card (question count,
+		# approx time to complete)
+		contest.question_count = question_count
+		contest.approx_minutes = max(1, round(question_count * contest.time_per_question / 60))
+
 		# Append to active contests
 		time_difference = (contest.time - current_time).total_seconds()
 		time_difference /= 60
