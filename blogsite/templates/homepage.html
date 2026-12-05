@@ -38,7 +38,7 @@
 				<span>~{{ contest.approx_minutes }} min</span>
 			</div>
 			{% if contest.first_question_id %}
-			<a class="pf-btn pf-btn--accent pf-btn--block" href="{% url 'play_contest' %}?contest_id={{ contest.id }}&question_id={{ contest.first_question_id }}">Play now</a>
+			<a class="pf-btn pf-btn--accent pf-btn--block" href="{% url 'play_contest' %}?contest_id={{ contest.id }}&question_id={{ contest.first_question_id }}&instruction=show">Play now</a>
 			{% endif %}
 		</div>
 		{% endfor %}

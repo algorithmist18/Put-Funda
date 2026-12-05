@@ -51,6 +51,13 @@
 				<div class="pf-card-body">Correct answer: Dhoni. Answered: dhoni. Still correct.</div>
 			</div>
 
+			{% if not is_contest_active %}
+			<div class="pf-card pf-card--yellow">
+				<div class="pf-card-title">This contest has ended</div>
+				<div class="pf-card-body">You can still play it, but your spot on the leaderboard will be marked with an asterisk (*) to show you played after it closed.</div>
+			</div>
+			{% endif %}
+
 			<p class="pf-note" style="margin-top: 20px;">This is a good time to maximise this window.</p>
 
 			<p class="pf-center" style="margin-top: 24px;">

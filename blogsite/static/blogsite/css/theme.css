@@ -634,6 +634,27 @@
 	border-bottom: none;
 }
 
+.pf-row--me td {
+	background: var(--pf-blue-bg);
+	font-weight: 600;
+}
+
+.pf-row-me-badge {
+	display: inline-block;
+	font-family: 'Crimson Pro', Georgia, serif;
+	font-weight: 700;
+	font-size: 11px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--pf-teal-light);
+	background: var(--pf-surface);
+	border: 1px solid var(--pf-teal-light);
+	border-radius: 999px;
+	padding: 1px 8px;
+	margin-left: 6px;
+	vertical-align: middle;
+}
+
 @media (max-width: 640px) {
 
 	.pf-table {

@@ -12,6 +12,21 @@
 	</p>
 	{% endif %}
 
+	{% if viewer_entry %}
+	<div class="pf-card pf-card--blue">
+		<div class="pf-card-title">Your result</div>
+		<div class="pf-card-body">
+			Rank #{{ viewer_entry.rank }} of {{ users|length }}
+			&middot; {{ viewer_entry.correct_answers }}/{{ total_questions }} correct
+			&middot; {% widthratio viewer_entry.correct_answers total_questions 100 %}% accuracy
+			&middot; {{ viewer_entry.time_taken|floatformat:1 }}s taken
+			{% if viewer_entry.played_late %}
+			<br>You played after this contest had ended, so your rank is marked with an asterisk (*).
+			{% endif %}
+		</div>
+	</div>
+	{% endif %}
+
 	<div class="pf-card">
 		<table id="table-leaderboard" class="pf-table">
 
@@ -20,6 +35,7 @@
 					<th>Rank</th>
 					<th>Username</th>
 					<th>Correct answers</th>
+					<th>Accuracy</th>
 					<th>Time taken (secs)</th>
 					<th>Submissions</th>
 				</tr>
@@ -27,10 +43,14 @@
 
 			<tbody>
 				{% for u in users %}
-				<tr>
-					<td class="rank-row">1</td>
-					<td><a class="pf-link" href="{% url 'show_user' %}?user={{ u.username }}">{{ u.username }}</a>{% if u.played_late %}*{% endif %}</td>
+				<tr{% if request.user.username == u.username %} class="pf-row--me"{% endif %}>
+					<td>{{ u.rank }}</td>
+					<td>
+						<a class="pf-link" href="{% url 'show_user' %}?user={{ u.username }}">{{ u.username }}</a>{% if u.played_late %}*{% endif %}
+						{% if request.user.username == u.username %}<span class="pf-row-me-badge">You</span>{% endif %}
+					</td>
 					<td>{{ u.correct_answers }}</td>
+					<td>{% widthratio u.correct_answers total_questions 100 %}%</td>
 					<td class="time-taken">{{ u.time_taken }}</td>
 					{% if request.user == contest.host %}
 						<td><a class="pf-link" href="{% url 'view_user_submissions' %}?username={{ u.username }}&contest_id={{ contest.id }}">Submission</a></td>
@@ -63,29 +83,6 @@
 			time = time.toFixed(3);
 
 			timeTaken[i].innerHTML = time;
-		}
-
-		// Rank the participants
-
-		var rank = document.getElementsByClassName('rank-row');
-		var counter = 1;
-
-		for(i=0; i<rank.length; i++)
-		{
-			// If time is same, then same rank
-
-			rank[i].innerHTML = counter.toString(10);
-			counter++;
-
-			if(i > 0)
-			{
-				if(timeTaken[i].innerHTML == timeTaken[i - 1].innerHTML)
-				{
-					// Same time taken
-
-					rank[i].innerHTML = rank[i - 1].innerHTML;
-				}
-			}
 		}
 
 		$("update-rating-button").click(function() {
