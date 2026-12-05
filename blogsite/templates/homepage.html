@@ -1,125 +1,138 @@
 {% extends 'home.html' %}
 {% block content %}
 
-	<div class="pf-grid">
+	<div class="pf-section-label pf-section-label--first"><span>Contests</span></div>
 
-		<div>
-			<div class="pf-section-label pf-section-label--first"><span>Latest posts</span></div>
+	{% if carousel_contests %}
 
-			{% for post in blog_posts %}
-			<div class="pf-card pf-post">
-				<div class="pf-post-title">{{ post.title }}</div>
-				<div class="pf-post-meta">
-					by
-					{% if post.anon %}
-						anonymous
-					{% else %}
-						<a class="pf-link" href="{% url 'show_user' %}?user={{ post.author.username }}">{{ post.author }}</a>
-					{% endif %}
-					&middot; {{ post.time }}
-				</div>
-				<div class="pf-post-body">{{ post.content|safe }}</div>
-				<div class="pf-post-footer">&hearts; {{ post.likes }}</div>
+	{% if genres_present|length > 1 %}
+	<div class="pf-genre-filter">
+		<button type="button" class="pf-genre-pill is-active" data-genre-filter="all">All</button>
+		{% for genre in genres_present %}
+		<button type="button" class="pf-genre-pill" data-genre-filter="{{ genre }}">{{ genre }}</button>
+		{% endfor %}
+	</div>
+	{% endif %}
+
+	<div class="pf-carousel">
+		{% for contest in carousel_contests %}
+		<div class="pf-contest-card" data-genre="{{ contest.genre }}">
+			<div class="pf-contest-card-top">
+				<span class="pf-contest-card-genre">{{ contest.genre }}</span>
+				{% if contest.carousel_status == 'live' %}
+				<span class="pf-contest-card-status pf-contest-card-status--live">Live now</span>
+				{% elif contest.carousel_status == 'upcoming' %}
+				<span class="pf-contest-card-status pf-contest-card-status--upcoming">Upcoming</span>
+				{% else %}
+				<span class="pf-contest-card-status pf-contest-card-status--ended">Ended</span>
+				{% endif %}
 			</div>
-			{% empty %}
-			<p class="pf-note pf-muted">No posts yet.</p>
-			{% endfor %}
+			<div class="pf-contest-card-name">{{ contest.name|default:contest.genre }}</div>
+			<div class="pf-contest-card-meta">
+				by {{ contest.host.username }}
+				{% if contest.carousel_status == 'upcoming' %}&middot; starts {{ contest.time }}{% endif %}
+			</div>
+			<div class="pf-contest-card-stats">
+				<span>{{ contest.question_count }} question{{ contest.question_count|pluralize }}</span>
+				<span>&middot;</span>
+				<span>~{{ contest.approx_minutes }} min</span>
+			</div>
+			{% if contest.first_question_id %}
+			<a class="pf-btn pf-btn--accent pf-btn--block" href="{% url 'play_contest' %}?contest_id={{ contest.id }}&question_id={{ contest.first_question_id }}">Play now</a>
+			{% endif %}
 		</div>
+		{% endfor %}
+	</div>
+	{% else %}
+	<p class="pf-note pf-muted">No contests yet - check back soon.</p>
+	{% endif %}
 
-		<div>
-			{% if active_contests %}
-			<div class="pf-section-label pf-section-label--first"><span>Active contests</span></div>
-			<div class="pf-card">
-				<table class="pf-table">
-					<thead><tr><th>Name</th><th>Genre</th><th>Host</th></tr></thead>
-					<tbody>
-						{% for contest in active_contests %}
-						<tr>
-							<td>
-								{% if contest.first_question_id %}
-								<a class="pf-link" href="{% url 'play_contest' %}?contest_id={{ contest.id }}&question_id={{ contest.first_question_id }}">{{ contest.name|default:contest.genre }}</a>
-								{% else %}
-								{{ contest.name|default:contest.genre }}
-								{% endif %}
-							</td>
-							<td>{{ contest.genre }}</td>
-							<td>{{ contest.host.username }}</td>
-						</tr>
-						{% endfor %}
-					</tbody>
-				</table>
-			</div>
+	<div class="pf-section-label"><span>Latest posts</span></div>
+
+	{% for post in blog_posts %}
+	<div class="pf-card pf-post">
+		<div class="pf-post-title">{{ post.title }}</div>
+		<div class="pf-post-meta">
+			by
+			{% if post.anon %}
+				anonymous
+			{% else %}
+				<a class="pf-link" href="{% url 'show_user' %}?user={{ post.author.username }}">{{ post.author }}</a>
 			{% endif %}
-
-			{% if new_contests %}
-			<div class="pf-section-label{% if not active_contests %} pf-section-label--first{% endif %}"><span>Upcoming contests</span></div>
-			<div class="pf-card">
-				<table class="pf-table">
-					<thead><tr><th>Name</th><th>Genre</th><th>Host</th><th>Time</th></tr></thead>
-					<tbody>
-						{% for contest in new_contests %}
-						<tr>
-							<td><a class="pf-link" href="{% url 'view_contest' %}?contest_id={{ contest.id }}">{{ contest.name|default:contest.genre }}</a></td>
-							<td>{{ contest.genre }}</td>
-							<td>{{ contest.host.username }}</td>
-							<td>{{ contest.time }}</td>
-						</tr>
-						{% endfor %}
-					</tbody>
-				</table>
-			</div>
-			{% endif %}
-
-			{% if past_contests %}
-			<div class="pf-section-label{% if not active_contests and not new_contests %} pf-section-label--first{% endif %}"><span>Past contests</span></div>
-			<div class="pf-card">
-				<table class="pf-table">
-					<thead><tr><th>Name</th><th>Genre</th><th>Host</th></tr></thead>
-					<tbody>
-						{% for contest in past_contests %}
-						<tr>
-							<td><a class="pf-link" href="{% url 'view_contest' %}?contest_id={{ contest.id }}">{{ contest.name|default:contest.genre }}</a></td>
-							<td>{{ contest.genre }}</td>
-							<td>{{ contest.host.username }}</td>
-						</tr>
-						{% endfor %}
-					</tbody>
-				</table>
-			</div>
-			{% endif %}
-
-			<div class="pf-section-label{% if not active_contests and not new_contests and not past_contests %} pf-section-label--first{% endif %}"><span>Leaderboard</span></div>
-			<div class="pf-card">
-				<table class="pf-table">
-					<thead><tr><th>Player</th><th>Contests played</th><th>Accuracy</th></tr></thead>
-					<tbody>
-						{% for u in users %}
-						<tr>
-							<td>{{ u.username }}</td>
-							<td>{{ u.contests_played }}</td>
-							<td>{{ u.accuracy }}%</td>
-						</tr>
-						{% empty %}
-						<tr><td colspan="3" class="pf-note pf-muted">No one has played a contest yet.</td></tr>
-						{% endfor %}
-					</tbody>
-				</table>
-			</div>
+			&middot; {{ post.time }}
 		</div>
+		<div class="pf-post-body">{{ post.content|safe }}</div>
+		<div class="pf-post-footer">&hearts; {{ post.likes }}</div>
+	</div>
+	{% empty %}
+	<p class="pf-note pf-muted">No posts yet.</p>
+	{% endfor %}
 
+	{% if new_contests %}
+	<div class="pf-section-label"><span>Upcoming contests</span></div>
+	<div class="pf-card">
+		<table class="pf-table">
+			<thead><tr><th>Name</th><th>Genre</th><th>Host</th><th>Time</th></tr></thead>
+			<tbody>
+				{% for contest in new_contests %}
+				<tr>
+					<td><a class="pf-link" href="{% url 'view_contest' %}?contest_id={{ contest.id }}">{{ contest.name|default:contest.genre }}</a></td>
+					<td>{{ contest.genre }}</td>
+					<td>{{ contest.host.username }}</td>
+					<td>{{ contest.time }}</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+	{% endif %}
+
+	<div class="pf-section-label"><span>Leaderboard</span></div>
+	<div class="pf-card">
+		<table class="pf-table">
+			<thead><tr><th>Player</th><th>Contests played</th><th>Accuracy</th></tr></thead>
+			<tbody>
+				{% for u in users %}
+				<tr>
+					<td>{{ u.username }}</td>
+					<td>{{ u.contests_played }}</td>
+					<td>{{ u.accuracy }}%</td>
+				</tr>
+				{% empty %}
+				<tr><td colspan="3" class="pf-note pf-muted">No one has played a contest yet.</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
 	</div>
 
-<script type="text/javascript">
+	<script type="text/javascript">
 
-	// Round off rating values
-	var ratings = document.getElementsByClassName("rating");
+		// Genre filter pills above the contest carousel - purely a
+		// client-side show/hide, no page reload needed since every
+		// contest is already rendered
+		(function () {
 
-	for (let i = 0; i < ratings.length; i++) {
+			var pills = document.querySelectorAll('.pf-genre-pill');
+			var cards = document.querySelectorAll('.pf-contest-card');
 
-		let rating = Number(ratings[i].innerHTML);
-		ratings[i].innerHTML = rating.toFixed(0);
-	}
+			pills.forEach(function (pill) {
 
-</script>
+				pill.addEventListener('click', function () {
+
+					pills.forEach(function (p) { p.classList.remove('is-active'); });
+					pill.classList.add('is-active');
+
+					var genre = pill.getAttribute('data-genre-filter');
+
+					cards.forEach(function (card) {
+
+						var matches = (genre === 'all') || (card.getAttribute('data-genre') === genre);
+						card.style.display = matches ? '' : 'none';
+					});
+				});
+			});
+		})();
+
+	</script>
 
 {% endblock %}
