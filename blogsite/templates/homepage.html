@@ -4,9 +4,19 @@
 	<div class="pf-section-label pf-section-label--first"><span>Contests</span></div>
 
 	{% if carousel_contests %}
+
+	{% if genres_present|length > 1 %}
+	<div class="pf-genre-filter">
+		<button type="button" class="pf-genre-pill is-active" data-genre-filter="all">All</button>
+		{% for genre in genres_present %}
+		<button type="button" class="pf-genre-pill" data-genre-filter="{{ genre }}">{{ genre }}</button>
+		{% endfor %}
+	</div>
+	{% endif %}
+
 	<div class="pf-carousel">
 		{% for contest in carousel_contests %}
-		<div class="pf-contest-card">
+		<div class="pf-contest-card" data-genre="{{ contest.genre }}">
 			<div class="pf-contest-card-top">
 				<span class="pf-contest-card-genre">{{ contest.genre }}</span>
 				{% if contest.carousel_status == 'live' %}
@@ -27,12 +37,8 @@
 				<span>&middot;</span>
 				<span>~{{ contest.approx_minutes }} min</span>
 			</div>
-			{% if contest.carousel_status == 'live' and contest.first_question_id %}
+			{% if contest.first_question_id %}
 			<a class="pf-btn pf-btn--accent pf-btn--block" href="{% url 'play_contest' %}?contest_id={{ contest.id }}&question_id={{ contest.first_question_id }}">Play now</a>
-			{% elif contest.carousel_status == 'upcoming' %}
-			<a class="pf-btn pf-btn--block" href="{% url 'view_contest' %}?contest_id={{ contest.id }}">View contest</a>
-			{% else %}
-			<a class="pf-btn pf-btn--block" href="{% url 'view_contest' %}?contest_id={{ contest.id }}">View results</a>
 			{% endif %}
 		</div>
 		{% endfor %}
@@ -81,24 +87,6 @@
 	</div>
 	{% endif %}
 
-	{% if past_contests %}
-	<div class="pf-section-label"><span>Past contests</span></div>
-	<div class="pf-card">
-		<table class="pf-table">
-			<thead><tr><th>Name</th><th>Genre</th><th>Host</th></tr></thead>
-			<tbody>
-				{% for contest in past_contests %}
-				<tr>
-					<td><a class="pf-link" href="{% url 'view_contest' %}?contest_id={{ contest.id }}">{{ contest.name|default:contest.genre }}</a></td>
-					<td>{{ contest.genre }}</td>
-					<td>{{ contest.host.username }}</td>
-				</tr>
-				{% endfor %}
-			</tbody>
-		</table>
-	</div>
-	{% endif %}
-
 	<div class="pf-section-label"><span>Leaderboard</span></div>
 	<div class="pf-card">
 		<table class="pf-table">
@@ -116,5 +104,35 @@
 			</tbody>
 		</table>
 	</div>
+
+	<script type="text/javascript">
+
+		// Genre filter pills above the contest carousel - purely a
+		// client-side show/hide, no page reload needed since every
+		// contest is already rendered
+		(function () {
+
+			var pills = document.querySelectorAll('.pf-genre-pill');
+			var cards = document.querySelectorAll('.pf-contest-card');
+
+			pills.forEach(function (pill) {
+
+				pill.addEventListener('click', function () {
+
+					pills.forEach(function (p) { p.classList.remove('is-active'); });
+					pill.classList.add('is-active');
+
+					var genre = pill.getAttribute('data-genre-filter');
+
+					cards.forEach(function (card) {
+
+						var matches = (genre === 'all') || (card.getAttribute('data-genre') === genre);
+						card.style.display = matches ? '' : 'none';
+					});
+				});
+			});
+		})();
+
+	</script>
 
 {% endblock %}

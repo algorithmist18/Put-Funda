@@ -836,6 +836,38 @@
 
 /* ---------- Contest carousel (homepage) ---------- */
 
+.pf-genre-filter {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 16px;
+}
+
+.pf-genre-pill {
+	font-family: 'Crimson Pro', Georgia, serif;
+	font-weight: 600;
+	font-size: 13px;
+	letter-spacing: 0.02em;
+	color: var(--pf-text-muted);
+	background: var(--pf-surface);
+	border: 1.5px solid var(--pf-hairline);
+	border-radius: 999px;
+	padding: 6px 14px;
+	cursor: pointer;
+	transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.pf-genre-pill:hover {
+	border-color: var(--pf-teal-light);
+	color: var(--pf-teal-light);
+}
+
+.pf-genre-pill.is-active {
+	background: var(--pf-teal-light);
+	border-color: var(--pf-teal-light);
+	color: #ffffff;
+}
+
 .pf-carousel {
 	display: flex;
 	gap: 16px;

@@ -97,9 +97,15 @@ def homepage(request):
 			continue
 
 		# Used by the homepage's contest carousel card (question count,
-		# approx time to complete)
+		# approx time to complete, and the Play now link - every contest
+		# gets one, ended or not: nothing stops someone from playing a
+		# contest after it's "ended", there's just no prize for it, and
+		# nudging people to play anything beats a dead-end "view results"
+		# link for a contest nobody's played yet)
 		contest.question_count = question_count
 		contest.approx_minutes = max(1, round(question_count * contest.time_per_question / 60))
+		first_question = QuizQuestion.objects.filter(contest = contest).order_by('id').first()
+		contest.first_question_id = first_question.id if first_question else None
 
 		# Append to active contests
 		time_difference = (contest.time - current_time).total_seconds()
@@ -108,8 +114,6 @@ def homepage(request):
 
 		if time_difference >= 0 and time_difference <= contest.valid_for:
 
-			first_question = QuizQuestion.objects.filter(contest = contest).order_by('id').first()
-			contest.first_question_id = first_question.id if first_question else None
 			contest.carousel_status = 'live'
 			active_contests.append(contest)
 
@@ -128,6 +132,8 @@ def homepage(request):
 			# Same per-card info as the active/past loop above
 			contest.question_count = question_count
 			contest.approx_minutes = max(1, round(question_count * contest.time_per_question / 60))
+			first_question = QuizQuestion.objects.filter(contest = contest).order_by('id').first()
+			contest.first_question_id = first_question.id if first_question else None
 			contest.carousel_status = 'upcoming'
 			new_contests.append(contest)
 
@@ -140,12 +146,15 @@ def homepage(request):
 	# sight), then upcoming, then past.
 	carousel_contests = active_contests + new_contests + past_contests
 
+	# Genres actually in play right now, for the carousel's filter pills -
+	# an empty genre with nothing to show would just be a dead end
+	genres_present = sorted(set(contest.genre for contest in carousel_contests))
+
 	response['blog_posts'] = blog_posts
+	response['genres_present'] = genres_present
 	response['users'] = users
 	response['carousel_contests'] = carousel_contests
 	response['new_contests'] = new_contests
-	response['active_contests'] = active_contests
-	response['past_contests'] = past_contests
 	response['user'] = user
 
 	return render(request, 'homepage.html', response)
