@@ -861,17 +861,24 @@ def play_contest(request):
 
 	else: 
 
-		if instruction == 'show': 
+		if instruction == 'show':
 
-			# Updating arguments 
+			# Updating arguments
 			args['contest_id'] = contest_id
 			args['question_id'] = question_id
-			args['contest'] = contest 
-			
+			args['contest'] = contest
+
 			questions = QuizQuestion.objects.filter(contest = contest_id)
 			args['no_of_questions'] = len(questions)
 
-			return render(request, 'quiz_contest_instructions.html', args) 
+			# So the instructions page can warn that playing now will mark
+			# the player's leaderboard position with an asterisk - see
+			# played_late on the Leaderboard model
+			current_time = datetime.datetime.now(pytz.timezone('UTC'))
+			time_difference = (contest.time - current_time).total_seconds() / 60 * -1
+			args['is_contest_active'] = time_difference >= 0 and time_difference <= contest.valid_for
+
+			return render(request, 'quiz_contest_instructions.html', args)
 
 		else:
 
@@ -993,12 +1000,43 @@ def display_leaderboard(request):
 
 
 	# Sort the submissions
-	contest_users = sorted(sorted(contest_users, key = lambda x: x.time_taken), key = lambda x: x.correct_answers, reverse = True)  
+	contest_users = sorted(sorted(contest_users, key = lambda x: x.time_taken), key = lambda x: x.correct_answers, reverse = True)
+
+	# Rank participants - tied with the previous row (same time taken,
+	# since the list is already sorted by correct answers first) share
+	# its rank, matching how this table has always displayed ties
+	counter = 1
+
+	for index, contest_user in enumerate(contest_users):
+
+		contest_user.rank = counter
+		counter += 1
+
+		if index > 0 and contest_user.time_taken == contest_users[index - 1].time_taken:
+			contest_user.rank = contest_users[index - 1].rank
+
+	total_questions = len(questions)
+
+	for contest_user in contest_users:
+		contest_user.total_questions = total_questions
+
+	# The logged-in player's own row, if they've played this contest -
+	# shown as a "your result" summary and used to highlight their row
+	viewer_entry = None
+
+	if original_user.is_authenticated:
+
+		for contest_user in contest_users:
+
+			if contest_user.username == original_user.username:
+
+				viewer_entry = contest_user
+				break
 
 	# Update context
 	args = {}
 	args.update({'user': original_user, 'contest': contest, 'users': contest_users, 'is_contest_active': is_contest_active,
-	'any_played_late': any(u.played_late for u in contest_users)})
+	'any_played_late': any(u.played_late for u in contest_users), 'total_questions': total_questions, 'viewer_entry': viewer_entry})
 	return render(request, 'quiz_display_leaderboard.html', args)
 
 # Method to fetch number of contests user has played from certan contest
