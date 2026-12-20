@@ -19,8 +19,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.http import HttpResponseRedirect, JsonResponse
 from django.contrib.auth.signals import user_logged_in, user_logged_out
 import datetime, collections
-from django.core.files.storage import FileSystemStorage
-from django.db.models import Min, Max, Count, Q 
+from django.db.models import Min, Max, Count, Q
 from functools import cmp_to_key 
 from django.urls import reverse 
 import pytz
@@ -380,17 +379,15 @@ def create_contest(request):
 			second_answer = request.POST.get('second_answer')
 			third_answer = request.POST.get('third_answer') 
 
-			# Fetching image from request data 
+			# Fetching image from request data - add_question() below
+			# assigns this straight to QuizQuestion.image (a real
+			# ImageField), which already saves it through whatever
+			# storage backend is configured (VercelBlobStorage in
+			# production, local disk otherwise - see STORAGES in
+			# blog/settings.py)
 			image = request.FILES.get('image')
 
-			if image is not None: 
-
-				# Assign image to profile 
-				file_storage = FileSystemStorage() 
-				filename = file_storage.save(image.name, image) 
-				file_url = file_storage.url(filename) 
-
-			question_object, msg = add_question(question = question, contest = contest, answer = answer, image = image, second_answer = second_answer, third_answer = third_answer) 
+			question_object, msg = add_question(question = question, contest = contest, answer = answer, image = image, second_answer = second_answer, third_answer = third_answer)
 
 			return HttpResponseRedirect('contest?contest_id={}&message={}'.format(contest_id, msg)) 
 
