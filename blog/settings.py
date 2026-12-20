@@ -217,13 +217,25 @@ STORAGES = {
 # When a project has more than one Blob store connected, Vercel prefixes
 # the injected var with the store's name (e.g. PUT_FUNDA_BLOB_READ_WRITE_TOKEN)
 # instead of using the plain BLOB_READ_WRITE_TOKEN name, so check that first.
-BLOB_READ_WRITE_TOKEN = (
-    os.environ.get('PUT_FUNDA_BLOB_READ_WRITE_TOKEN')
-    or os.environ.get('BLOB_READ_WRITE_TOKEN')
-)
-if BLOB_READ_WRITE_TOKEN:
+if os.environ.get('PUT_FUNDA_BLOB_READ_WRITE_TOKEN'):
+    _blob_token_var = 'PUT_FUNDA_BLOB_READ_WRITE_TOKEN'
+elif os.environ.get('BLOB_READ_WRITE_TOKEN'):
+    _blob_token_var = 'BLOB_READ_WRITE_TOKEN'
+else:
+    _blob_token_var = None
+
+if _blob_token_var:
+    BLOB_READ_WRITE_TOKEN = os.environ[_blob_token_var]
     STORAGES['default']['BACKEND'] = 'blogsite.vercel_blob_storage.VercelBlobStorage'
     STORAGES['default']['OPTIONS'] = {'token': BLOB_READ_WRITE_TOKEN}
+
+    # The token itself encodes which store it belongs to (vercel_blob_rw_<store_id>_...),
+    # so logging which var we used and the store id - never the token itself - shows up
+    # in Vercel's function logs and settles "which store is this actually hitting"
+    # without printing a secret.
+    _token_parts = BLOB_READ_WRITE_TOKEN.split('_')
+    _blob_store_id = _token_parts[3] if len(_token_parts) > 3 else '(unrecognized token format)'
+    print('Vercel Blob: using token from {} for store {}'.format(_blob_token_var, _blob_store_id))
 
 
 # For serving files uploaded by user (development)

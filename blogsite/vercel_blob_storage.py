@@ -32,7 +32,18 @@ class VercelBlobStorage(Storage):
 
 		from vercel.blob import BlobClient
 
-		return BlobClient(token = self.token) if self.token else BlobClient()
+		# Previously fell back to a bare BlobClient() when self.token was
+		# falsy, which has vercel-sdk read BLOB_READ_WRITE_TOKEN from the
+		# environment itself - silently using a token we never resolved or
+		# logged, and masking a misconfiguration instead of failing loudly.
+		if not self.token:
+			raise ValueError(
+				'VercelBlobStorage has no token configured - check '
+				'PUT_FUNDA_BLOB_READ_WRITE_TOKEN / BLOB_READ_WRITE_TOKEN in the '
+				'deployment environment.'
+			)
+
+		return BlobClient(token = self.token)
 
 	# Vercel Blob already avoids collisions server-side (by randomising the
 	# stored path), so there's no need to pre-check availability here -
