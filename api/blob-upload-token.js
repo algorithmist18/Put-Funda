@@ -89,9 +89,16 @@ module.exports = async function (req, res) {
 
 		const body = await readJsonBody(req);
 
+		// When a project has more than one Blob store connected, Vercel
+		// prefixes the injected var with the store's name (e.g.
+		// PUT_FUNDA_BLOB_READ_WRITE_TOKEN) instead of the plain
+		// BLOB_READ_WRITE_TOKEN name handleUpload defaults to.
+		const blobToken = process.env.PUT_FUNDA_BLOB_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN;
+
 		const result = await handleUpload({
 			body: body,
 			request: req,
+			token: blobToken,
 			onBeforeGenerateToken: async function (pathname, clientPayload) {
 
 				verifyUploadTicket(clientPayload, ticketSecret);

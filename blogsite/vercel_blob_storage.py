@@ -23,7 +23,10 @@ class VercelBlobStorage(Storage):
 
 	def __init__(self, token = None):
 
-		self.token = token or os.environ.get('BLOB_READ_WRITE_TOKEN')
+		self.token = token or (
+			os.environ.get('PUT_FUNDA_BLOB_READ_WRITE_TOKEN')
+			or os.environ.get('BLOB_READ_WRITE_TOKEN')
+		)
 
 	def _client(self):
 
