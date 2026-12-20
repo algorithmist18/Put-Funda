@@ -209,18 +209,16 @@ STORAGES = {
 }
 
 # On Vercel, image uploads need somewhere that isn't the (ephemeral) local
-# filesystem - switches to Vercel Blob once a read/write token is set, which
-# Vercel injects automatically once Blob storage is connected to the
+# filesystem - switches to Vercel Blob once a read/write token is found,
+# which Vercel injects automatically once Blob storage is connected to the
 # project. Local dev and PythonAnywhere don't set it, so they keep using
-# FileSystemStorage above.
-#
-# When a project has more than one Blob store connected, Vercel prefixes
-# the injected var with the store's name (e.g. PUT_FUNDA_BLOB_READ_WRITE_TOKEN)
-# instead of using the plain BLOB_READ_WRITE_TOKEN name, so check that first.
-BLOB_READ_WRITE_TOKEN = (
-    os.environ.get('PUT_FUNDA_BLOB_READ_WRITE_TOKEN')
-    or os.environ.get('BLOB_READ_WRITE_TOKEN')
-)
+# FileSystemStorage above. See find_blob_read_write_token() for why this
+# isn't just os.environ.get('BLOB_READ_WRITE_TOKEN') - that var's actual
+# name has already changed under us once.
+from blogsite.vercel_blob_storage import find_blob_read_write_token
+
+BLOB_READ_WRITE_TOKEN = find_blob_read_write_token()
+
 if BLOB_READ_WRITE_TOKEN:
     STORAGES['default']['BACKEND'] = 'blogsite.vercel_blob_storage.VercelBlobStorage'
     STORAGES['default']['OPTIONS'] = {'token': BLOB_READ_WRITE_TOKEN}

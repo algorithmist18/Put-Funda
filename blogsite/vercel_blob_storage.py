@@ -18,15 +18,44 @@ from django.core.files.storage import Storage
 from django.utils.deconstruct import deconstructible
 
 
+def find_blob_read_write_token():
+	"""Finds the Blob store's read/write token, wherever Vercel happened to
+	put it this time.
+
+	Vercel's name for this env var isn't stable: it's the plain
+	BLOB_READ_WRITE_TOKEN only while a project has exactly one Blob store
+	connected. The moment a second store is connected, EVERY store's token
+	gets renamed after that store itself (e.g. PUT_FUNDA_READ_WRITE_TOKEN -
+	confirmed against this project's actual Vercel env vars; a previous
+	fix here guessed PUT_FUNDA_BLOB_READ_WRITE_TOKEN instead, which turned
+	out to be wrong and silently fell back to the broken local-disk
+	storage). Rather than hardcode one more specific name that could be
+	wrong again the next time a store is added, renamed or removed, check
+	the known names first, then fall back to scanning for anything that
+	looks like a real Blob token - they always start with "vercel_blob_rw_".
+	"""
+
+	for name in ('BLOB_READ_WRITE_TOKEN', 'PUT_FUNDA_READ_WRITE_TOKEN'):
+
+		value = os.environ.get(name)
+
+		if value:
+			return value
+
+	for name, value in os.environ.items():
+
+		if name.endswith('READ_WRITE_TOKEN') and value.startswith('vercel_blob_rw_'):
+			return value
+
+	return None
+
+
 @deconstructible
 class VercelBlobStorage(Storage):
 
 	def __init__(self, token = None):
 
-		self.token = token or (
-			os.environ.get('PUT_FUNDA_BLOB_READ_WRITE_TOKEN')
-			or os.environ.get('BLOB_READ_WRITE_TOKEN')
-		)
+		self.token = token or find_blob_read_write_token()
 
 	def _client(self):
 
