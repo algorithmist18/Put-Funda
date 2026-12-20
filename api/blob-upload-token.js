@@ -21,6 +21,34 @@
 const crypto = require('crypto');
 const { handleUpload } = require('@vercel/blob/client');
 
+// Finds the Blob store's read/write token, wherever Vercel happened to put
+// it this time. Vercel's name for this env var isn't stable: it's the
+// plain BLOB_READ_WRITE_TOKEN only while a project has exactly one Blob
+// store connected - the moment a second store is connected, EVERY store's
+// token gets renamed after that store itself (e.g. PUT_FUNDA_READ_WRITE_TOKEN,
+// confirmed against this project's actual Vercel env vars - an earlier fix
+// here guessed PUT_FUNDA_BLOB_READ_WRITE_TOKEN instead, which was wrong).
+// Mirrors find_blob_read_write_token() in blogsite/vercel_blob_storage.py -
+// keep the two in sync.
+function findBlobReadWriteToken() {
+
+	for (const name of ['BLOB_READ_WRITE_TOKEN', 'PUT_FUNDA_READ_WRITE_TOKEN']) {
+
+		if (process.env[name]) {
+			return process.env[name];
+		}
+	}
+
+	for (const [name, value] of Object.entries(process.env)) {
+
+		if (name.endsWith('READ_WRITE_TOKEN') && value && value.startsWith('vercel_blob_rw_')) {
+			return value;
+		}
+	}
+
+	return undefined;
+}
+
 function verifyUploadTicket(ticket, secret) {
 
 	if (!ticket) {
@@ -88,12 +116,7 @@ module.exports = async function (req, res) {
 	try {
 
 		const body = await readJsonBody(req);
-
-		// When a project has more than one Blob store connected, Vercel
-		// prefixes the injected var with the store's name (e.g.
-		// PUT_FUNDA_BLOB_READ_WRITE_TOKEN) instead of the plain
-		// BLOB_READ_WRITE_TOKEN name handleUpload defaults to.
-		const blobToken = process.env.PUT_FUNDA_BLOB_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN;
+		const blobToken = findBlobReadWriteToken();
 
 		const result = await handleUpload({
 			body: body,
