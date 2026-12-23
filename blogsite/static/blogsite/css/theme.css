@@ -801,6 +801,20 @@
 	line-height: 1.4;
 }
 
+.pf-question-media {
+	display: flex;
+	gap: 20px;
+	align-items: flex-start;
+}
+
+.pf-question-media-text {
+	flex: 1;
+}
+
+.pf-question-media-image {
+	width: 35%;
+}
+
 .pf-question-image {
 	width: 100%;
 	border-radius: 3px;
@@ -852,6 +866,19 @@
 
 	.pf-question-text {
 		font-size: 22px;
+	}
+
+	/* On a phone-width screen, a question image squeezed into a fixed
+	   35% column next to the text rendered tiny and oddly cropped-looking
+	   (e.g. ~110x80px on a 390px-wide phone) - stack it full-width above
+	   the text instead, at its natural aspect ratio. */
+	.pf-question-media {
+		flex-direction: column;
+	}
+
+	.pf-question-media-image {
+		width: 100%;
+		order: -1;
 	}
 }
 

@@ -8,22 +8,22 @@
 		<form method="post" action="{% url 'play_contest' %}?contest_id={{ contest.id }}&question_id={{ question.id }}">
 			{% csrf_token %}
 			{% if question.image %}
-				<div id="question-image-holder" style="display: flex; gap: 20px; align-items: flex-start;">
-					<div id="question-holder" style="flex: 1;">
+				<div id="question-image-holder" class="pf-question-media">
+					<div id="question-holder" class="pf-question-media-text">
 						<p class="pf-question-text">{{ question.question|safe }}</p>
 					</div>
 					<input id="time_taken" type="hidden" name="time_taken" value="0"/>
-					<div id="image-holder" style="width: 35%;">
+					<div id="image-holder" class="pf-question-media-image">
 						<img id="img" class="pf-question-image" name="question-image" src="{{ question.image.url }}" />
 					</div>
 				</div>
 			{% elif question.image_url %}
-				<div id="question-image-holder" style="display: flex; gap: 20px; align-items: flex-start;">
-					<div id="question-holder" style="flex: 1;">
+				<div id="question-image-holder" class="pf-question-media">
+					<div id="question-holder" class="pf-question-media-text">
 						<p class="pf-question-text">{{ question.question|safe }}</p>
 					</div>
 					<input id="time_taken" type="hidden" name="time_taken" value="0"/>
-					<div id="image-holder" style="width: 35%;">
+					<div id="image-holder" class="pf-question-media-image">
 						<img id="img" class="pf-question-image" name="question-image" src="{{ question.image_url }}" />
 					</div>
 				</div>
