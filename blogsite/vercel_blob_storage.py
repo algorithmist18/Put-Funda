@@ -83,7 +83,8 @@ class VercelBlobStorage(Storage):
 			tmp.close()
 
 			result = self._client().upload_file(
-				tmp.name, name, access = 'public', content_type = content_type
+				tmp.name, name, access = 'public', content_type = content_type,
+				add_random_suffix = True,
 			)
 		finally:
 			os.unlink(tmp.name)
