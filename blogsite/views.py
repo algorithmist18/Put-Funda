@@ -15,7 +15,6 @@ from .models import Comment, User
 from django.contrib.auth.signals import user_logged_in, user_logged_out
 import datetime, collections, json
 from datetime import timezone
-from django.core.files.storage import FileSystemStorage
 from quiz.models import Contest, QuizQuestion, Leaderboard
 from quiz.views import fetch_top_players
 import pytz
@@ -850,15 +849,10 @@ def edit_profile(request):
 		# Save user profile 
 		image = request.FILES.get('avatar')
 
-		if image is not None: 
+		if image is not None:
 
-			# Assign image to profile 
-			file_storage = FileSystemStorage() 
-			filename = file_storage.save(image.name, image) 
-			file_url = file_storage.url(filename) 
-
-			# Check if image is valid 
-			user.profile.picture = image 
+			# Assign image to profile
+			user.profile.picture = image
 
 		# Getting POST data 
 		location = request.POST.get('location')
