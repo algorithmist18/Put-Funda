@@ -12,7 +12,7 @@ from django.contrib.auth.decorators import login_required
 from quiz.forms import QuizForm
 from quiz.models import QuizQuestion, Contest, Submission, RatingHistory, Leaderboard, CONTEST_GENRE_CHOICES
 from blogsite.models import Profile
-from blogsite.guest_auth import ensure_guest_login
+from blogsite.guest_auth import get_current_player, Player, SESSION_GUEST_KEY
 from .models import User 
 from django.dispatch import receiver
 from django.contrib.auth.forms import AuthenticationForm
@@ -39,12 +39,16 @@ class ContestUser:
 
 	# Variables
 
-	def __init__(self, username, correct_answers, time_taken, played_late = False):
+	def __init__(self, username, correct_answers, time_taken, played_late = False, is_guest = False, identity_key = None):
 
 		self.username = username
 		self.correct_answers = correct_answers
 		self.time_taken = time_taken
 		self.played_late = played_late
+		self.is_guest = is_guest
+		# Falls back to a "user:<username>" key for real users so existing
+		# callers that don't pass identity_key explicitly still get one
+		self.identity_key = identity_key or 'user:{}'.format(username)
 
 # Class to represent user, rank, old rating and new rating 
 
@@ -709,19 +713,24 @@ def delete_contest(request):
 		return render(request, 'quiz_delete_contest.html', args)
 
 # Method to fetch next question
-def fetch_next_question(question, user):
+def fetch_next_question(question, player):
 
-	contest = question.contest 
-	questions = QuizQuestion.objects.filter(contest = contest)  
+	contest = question.contest
+	questions = QuizQuestion.objects.filter(contest = contest)
 
-	# Find questions which have already been submitted by user
-	for i in range(len(questions)): 
-		
+	# Find questions which have already been submitted by this player.
+	# submission starts out empty so a single-question contest (whose only
+	# loop iteration never takes the branch below) doesn't hit a NameError
+	# on the len(submission) check just after it
+	submission = []
+
+	for i in range(len(questions)):
+
 		if i < len(questions) - 1:
-			submission = Submission.objects.filter(user = user, question = questions[i + 1]) 
+			submission = Submission.objects.filter(question = questions[i + 1], **player.submission_filter())
 
-		if questions[i].id == question.id and len(submission) == 0: 
-			break 
+		if questions[i].id == question.id and len(submission) == 0:
+			break
 
 	if i == len(questions) - 1: 
 
@@ -780,74 +789,74 @@ def similarity_quotient(str1, str2):
 
 def play_contest(request):
 
-	# Fetch data from request - bootstraps a throwaway guest account for
-	# an unregistered visitor, since submissions need a real user row
-	user = ensure_guest_login(request)
+	# Fetch data from request - identifies an unregistered visitor as a
+	# guest kept entirely in their browser session, never a DB user row
+	player = get_current_player(request)
 	question_id = request.GET.get('question_id')
-	contest_id = request.GET.get('contest_id') 
-	instruction = request.GET.get('instruction') 
+	contest_id = request.GET.get('contest_id')
+	instruction = request.GET.get('instruction')
 
 	# Check if they are invalid
 	if question_id is None or contest_id is None:
-		return redirect('quiz_home') 
+		return redirect('quiz_home')
 
 	# Fetch data from database call
 	contest = Contest.objects.get(id = contest_id)
 
 	# A host already knows the answers - send them to the contest's own
 	# page instead of letting them play it
-	if user == contest.host:
+	if not player.is_guest and player.user == contest.host:
 		return redirect('{}?contest_id={}'.format(reverse('view_contest'), contest.id))
 
 	question = QuizQuestion.objects.get(id = question_id)
-	submissions = Submission.objects.filter(user = user, question = question)
+	submissions = Submission.objects.filter(question = question, **player.submission_filter())
 	contest_questions = QuizQuestion.objects.filter(contest = contest)
 
-	# TODO: If it has been ten minutes since contest started - leave 
-	if len(submissions) == len(contest_questions): 
+	# TODO: If it has been ten minutes since contest started - leave
+	if len(submissions) == len(contest_questions):
 
-		return redirect('quiz_home') 
+		return redirect('quiz_home')
 
 	index = len(submissions)
-	question = contest_questions[index] 
-	args = {'user' : user, 'question' : question, 'contest' : contest} 
+	question = contest_questions[index]
+	args = {'player' : player, 'question' : question, 'contest' : contest}
 
-	if request.method == 'POST': 
+	if request.method == 'POST':
 
-		# Fetch request data 
-		answer = request.POST.get('answer') 
-		question_id = request.GET.get('question_id') 
-		time_taken = request.POST.get('time_taken') 
+		# Fetch request data
+		answer = request.POST.get('answer')
+		question_id = request.GET.get('question_id')
+		time_taken = request.POST.get('time_taken')
 
 		# Pre-process incoming data
-		if answer == None: 
-			answer = "" 
+		if answer == None:
+			answer = ""
 
-		if time_taken == None: 
+		if time_taken == None:
 			time_taken = 0
 
 		time_taken = int(time_taken) / 1000
 
-		# Fetch question 
-		question = QuizQuestion.objects.get(id = question_id) 
+		# Fetch question
+		question = QuizQuestion.objects.get(id = question_id)
 
-		# Check if user has submitted this question before
-		submissions = Submission.objects.filter(user = user, question = question)
+		# Check if player has submitted this question before
+		submissions = Submission.objects.filter(question = question, **player.submission_filter())
 
 		if len(submissions) == 0:
 
 			# Create submission object
-			submission = Submission(user = user, question = question,
-			answer = answer, time_taken = time_taken)
+			submission = Submission(question = question,
+			answer = answer, time_taken = time_taken, **player.row_kwargs())
 			submission.save()
 
 		# Route to next question
-		message, next_question = fetch_next_question(question, user)
+		message, next_question = fetch_next_question(question, player)
 
 		if message == 'FINISH':
 
-			# Add user game to leaderboard
-			add_player_to_leaderboard(user, contest)
+			# Add player's game to leaderboard
+			add_player_to_leaderboard(player, contest)
 			return render(request, 'quiz_exit_window.html', args)
 
 		else:
@@ -881,16 +890,20 @@ def play_contest(request):
 
 			return render(request, 'quiz_play_contest.html', args)
 
-# Method to return a list of users which participated in the contest
-def users_in_contest(contest): 
+# Method to return a list of real (non-guest) users which participated in
+# the contest - guests are excluded here, which is what keeps every rating/
+# ELO caller of this (update_ratings, restore_ratings) working unchanged,
+# since they only ever made sense for users with a Profile.rating anyway
+def users_in_contest(contest):
 
-	users_set = set([]) 
-	submissions = Submission.objects.filter(question__contest = contest)  
+	users_set = set([])
+	submissions = Submission.objects.filter(question__contest = contest)
 
-	for submission in submissions: 
-		users_set.add(submission.user) 
+	for submission in submissions:
+		if submission.user is not None:
+			users_set.add(submission.user)
 
-	return users_set 
+	return users_set
 
 # Method to return leaderboard for a contest - no login required, so
 # anyone (including a guest who just played) can check standings
@@ -996,6 +1009,50 @@ def display_leaderboard(request):
 				rating_history.save() 
 
 
+	# Guests never get RatingHistory/Profile bookkeeping (ratings stay
+	# real-users-only, see users_in_contest) - this mirrors the real-user
+	# loop above but skips all of that, keying everything off guest_key
+	# instead of a User row
+	guest_keys = Submission.objects.filter(question__contest = contest, user__isnull = True).values_list('guest_key', 'guest_label').distinct()
+
+	for guest_key, guest_label in guest_keys:
+
+		leaderboard_entry = list(Leaderboard.objects.filter(contest=contest, user__isnull=True, guest_key=guest_key))
+
+		if len(leaderboard_entry) == 1:
+
+			contest_user = ContestUser(guest_label, leaderboard_entry[0].correct_answers,
+			leaderboard_entry[0].time_taken, leaderboard_entry[0].played_late,
+			is_guest = True, identity_key = 'guest:{}'.format(guest_key))
+			contest_users.append(contest_user)
+
+		else:
+
+			guest_submissions = Submission.objects.filter(question__contest = contest, user__isnull = True, guest_key = guest_key)
+
+			correct_answers = 0
+			time_taken = 0
+
+			for submission in guest_submissions:
+
+				if is_correct(submission, submission.question):
+
+					correct_answers += 1
+					time_taken += submission.time_taken
+
+			contest_user = ContestUser(guest_label, correct_answers, time_taken, not is_contest_active,
+			is_guest = True, identity_key = 'guest:{}'.format(guest_key))
+			contest_users.append(contest_user)
+
+			# Delete all the leaderboard entries first
+			for entry in leaderboard_entry:
+				entry.delete()
+
+			# Adding to leaderboard table
+			leaderboard_entry = Leaderboard(user=None, guest_key=guest_key, guest_label=guest_label,
+			correct_answers=correct_answers, time_taken=time_taken, contest=contest, played_late=not is_contest_active)
+			leaderboard_entry.save()
+
 	# Sort the submissions
 	contest_users = sorted(sorted(contest_users, key = lambda x: x.time_taken), key = lambda x: x.correct_answers, reverse = True)
 
@@ -1017,15 +1074,23 @@ def display_leaderboard(request):
 	for contest_user in contest_users:
 		contest_user.total_questions = total_questions
 
-	# The logged-in player's own row, if they've played this contest -
-	# shown as a "your result" summary and used to highlight their row
+	# The viewing player's own row, if they've played this contest - shown
+	# as a "your result" summary and used to highlight their row. Read-only
+	# for guests (just checks the session for an existing guest_key) so
+	# merely viewing a leaderboard never mints a new guest identity
 	viewer_entry = None
 
 	if original_user.is_authenticated:
+		viewer_identity_key = 'user:{}'.format(original_user.username)
+	else:
+		viewer_guest_key = request.session.get(SESSION_GUEST_KEY)
+		viewer_identity_key = 'guest:{}'.format(viewer_guest_key) if viewer_guest_key else None
+
+	if viewer_identity_key:
 
 		for contest_user in contest_users:
 
-			if contest_user.username == original_user.username:
+			if contest_user.identity_key == viewer_identity_key:
 
 				viewer_entry = contest_user
 				break
@@ -1033,7 +1098,8 @@ def display_leaderboard(request):
 	# Update context
 	args = {}
 	args.update({'user': original_user, 'contest': contest, 'users': contest_users, 'is_contest_active': is_contest_active,
-	'any_played_late': any(u.played_late for u in contest_users), 'total_questions': total_questions, 'viewer_entry': viewer_entry})
+	'any_played_late': any(u.played_late for u in contest_users), 'total_questions': total_questions, 'viewer_entry': viewer_entry,
+	'viewer_identity_key': viewer_identity_key})
 	return render(request, 'quiz_display_leaderboard.html', args)
 
 # Method to fetch number of contests user has played from certan contest
@@ -1068,7 +1134,11 @@ def fetch_top_players(limit = 10):
 
 	for submission in submissions:
 
-		if submission.user.profile.is_guest:
+		# Guests never belong on this aggregate leaderboard - new ones
+		# have submission.user is None (see Submission/get_current_player),
+		# but older guest accounts from before that change are still real
+		# User rows flagged profile.is_guest, so both need excluding here
+		if submission.user is None or submission.user.profile.is_guest:
 			continue
 
 		username = submission.user.username
@@ -1160,8 +1230,9 @@ def update_ratings(request):
 						is_user_present_single = is_user_present[0] 
 			else:
 
-				# Add them to leaderboard
-				add_player_to_leaderboard(user, contest) 
+				# Add them to leaderboard - users here always come from
+				# users_in_contest, which only ever returns real users
+				add_player_to_leaderboard(Player(user = user), contest)
 				is_user_present_single = list(Leaderboard.objects.filter(contest_id=contest.id, user_id=user.id))[0] 
 
 			print('is_user_present', is_user_present_single)
@@ -1188,9 +1259,11 @@ def update_ratings(request):
 		question_score = [0] * len(list(QuizQuestion.objects.filter(contest = contest)))
 		differential_score_array = [] 
 
-		# Fetch number of people who played the contest
+		# Fetch number of (real, non-guest) people who played the contest -
+		# guests also get Leaderboard rows now (see display_leaderboard),
+		# but ratings stay real-users-only, so they're excluded here too
 		print(contest.id)
-		no_of_contest_players = len(list(Leaderboard.objects.filter(contest__id=contest.id))) 
+		no_of_contest_players = len(list(Leaderboard.objects.filter(contest__id=contest.id, user__isnull=False)))
 		print('No of people who played this contest =', no_of_contest_players) 
 
 		i = 0 
@@ -1373,10 +1446,10 @@ def update_ratings(request):
 
 		return JsonResponse(response) 
 
-# Method to add players to the leaderboard
-def add_player_to_leaderboard(user, contest):
+# Method to add a player (real or guest) to the leaderboard
+def add_player_to_leaderboard(player, contest):
 
-	user_submissions = Submission.objects.filter(question__contest = contest, user = user)
+	user_submissions = Submission.objects.filter(question__contest = contest, **player.submission_filter())
 	correct_answers = 0
 	time_taken = 0
 
@@ -1390,7 +1463,7 @@ def add_player_to_leaderboard(user, contest):
 			correct_answers += 1
 			time_taken += submission.time_taken
 
-	print(user.username, contest.id, correct_answers, time_taken)
+	print(player.display_name, contest.id, correct_answers, time_taken)
 
 	# This is called the moment a player finishes, so "now" is their
 	# finish time - if the contest's valid_for window had already
@@ -1400,7 +1473,7 @@ def add_player_to_leaderboard(user, contest):
 	played_late = minutes_since_start > contest.valid_for
 
 	# Check if already present before making inserts
-	already_present = Leaderboard.objects.filter(contest = contest, user = user)
+	already_present = Leaderboard.objects.filter(contest = contest, **player.submission_filter())
 
 	if len(list(already_present)) > 0:
 
@@ -1412,9 +1485,9 @@ def add_player_to_leaderboard(user, contest):
 
 	else:
 
-		leaderboard_entry = Leaderboard(contest=contest, user=user,
+		leaderboard_entry = Leaderboard(contest=contest,
 		correct_answers=correct_answers, time_taken=time_taken,
-		played_late=played_late)
+		played_late=played_late, **player.row_kwargs())
 		leaderboard_entry.save()
 
 # Method to restore ratings for this contest 
@@ -1428,8 +1501,10 @@ def restore_ratings(request):
 		contest.has_rating_updated = False
 		contest.save()
 		
-		# For every user on the leaderboard, update profile
-		leaderboard = list(Leaderboard.objects.filter(contest=contest)) 
+		# For every (real, non-guest) user on the leaderboard, update profile -
+		# guests also get Leaderboard rows now (see display_leaderboard), but
+		# have no Profile/rating to restore, so they're excluded here too
+		leaderboard = list(Leaderboard.objects.filter(contest=contest, user__isnull=False))
 
 		for entry in leaderboard: 
 
