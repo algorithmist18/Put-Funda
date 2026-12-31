@@ -91,6 +91,18 @@
 
 	<script type="text/javascript">
 
+		function getCsrfToken() {
+			var name = "csrftoken=";
+			var cookies = document.cookie.split(";");
+			for (var i = 0; i < cookies.length; i++) {
+				var c = cookies[i].trim();
+				if (c.indexOf(name) === 0) {
+					return decodeURIComponent(c.substring(name.length));
+				}
+			}
+			return "";
+		}
+
 		$('.like-button').click(function() {
 
 			var question = $(this).attr('question');
@@ -98,8 +110,14 @@
 			var likes = $('.like-count');
 			var idx = buttons.index(this);
 
-			$.get('/like_question', {question_id: question}, function(data) {
-				likes[idx].innerHTML = data;
+			$.ajax({
+				url: '/like_question',
+				method: 'POST',
+				data: {question_id: question},
+				headers: {'X-CSRFToken': getCsrfToken()},
+				success: function(data) {
+					likes[idx].innerHTML = data;
+				}
 			});
 		});
 

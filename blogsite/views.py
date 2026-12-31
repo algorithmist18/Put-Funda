@@ -912,11 +912,14 @@ def edit_profile(request):
 # Liking a question 
 
 @login_required
-def like_question(request): 
+def like_question(request):
 
-	if request.method == 'GET': 
+	# Must be POST - this mutates state (get_or_create's a Like row), and
+	# GET requests aren't covered by Django's CSRF protection at all, so a
+	# GET endpoint that writes is a CSRF hole regardless of the caller
+	if request.method == 'POST':
 
-		question_id = request.GET.get('question_id') 
+		question_id = request.GET.get('question_id')
 		question_object = Question.objects.get(id = question_id) 
 		new_like = Like.objects.get_or_create(user = request.user, question = question_object) 
 
