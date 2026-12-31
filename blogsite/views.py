@@ -919,7 +919,10 @@ def like_question(request):
 	# GET endpoint that writes is a CSRF hole regardless of the caller
 	if request.method == 'POST':
 
-		question_id = request.GET.get('question_id')
+		# The JS below sends this as POST body data (jQuery's $.ajax puts
+		# `data` in the body for a POST, not the query string) - it used
+		# to be request.GET because the call used to be a GET
+		question_id = request.POST.get('question_id')
 		question_object = Question.objects.get(id = question_id) 
 		new_like = Like.objects.get_or_create(user = request.user, question = question_object) 
 

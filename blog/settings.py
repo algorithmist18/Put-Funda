@@ -99,9 +99,14 @@ if not DEBUG:
     # HSTS is a one-way door (browsers refuse plain HTTP for the whole
     # duration, for every visitor who's loaded the site since), so this
     # should ramp up gradually once confirmed working, not start there.
+    #
+    # INCLUDE_SUBDOMAINS and PRELOAD are deliberately left off here rather
+    # than enabled by default: they extend that same one-way commitment to
+    # every subdomain of the apex domain (including ones this app doesn't
+    # serve) and, for PRELOAD, to browsers' hardcoded preload list - not
+    # something to turn on without first confirming no other subdomain
+    # needs plain HTTP, and being ready for how hard preload is to undo.
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 7
-    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-    SECURE_HSTS_PRELOAD = True
 
 
 # Application definition
