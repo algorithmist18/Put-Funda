@@ -69,6 +69,7 @@
 			var postId = likeButton.getAttribute('data-post-id');
 
 			fetch("{% url 'like_post' %}?post_id=" + encodeURIComponent(postId), {
+				method: "POST",
 				headers: {"X-CSRFToken": getCsrfToken()}
 			})
 			.then(function (r) { return r.json(); })

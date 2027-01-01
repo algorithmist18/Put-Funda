@@ -96,7 +96,11 @@ def display(request):
 @login_required
 def like_post(request):
 
-	if request.method != 'GET':
+	# Must be POST - this mutates state (creates/deletes a PostLike row),
+	# and GET requests aren't covered by Django's CSRF protection at all,
+	# so a GET endpoint that writes is a CSRF hole regardless of whether
+	# the caller happens to send a CSRF header
+	if request.method != 'POST':
 		return JsonResponse({'error': 'Invalid request method.'}, status = 405)
 
 	post_id = request.GET.get('post_id')
@@ -212,48 +216,33 @@ def edit_post(request):
 		return render(request, 'blog_edit.html', {'post' : post, 'author' : author, 'id' : primary_key})
 
 @login_required
-def delete_post(request): 
+def delete_post(request):
 
-	# Deleting a post 
+	# Deleting a post - the actual delete only ever happens on POST (see
+	# delete_post_confirmation.html's form). It used to be a GET link with
+	# ?status=confirm in the URL, which completely bypassed Django's CSRF
+	# protection (CSRF middleware doesn't check GET requests at all), so a
+	# malicious page could delete a logged-in user's post just by getting
+	# their browser to load that URL.
 
-	author = request.user 
-	status = request.GET.get('status') 
-
-	primary_key = request.GET.get('id') 
+	author = request.user
+	primary_key = request.GET.get('id')
 	post = Post.objects.get(pk = primary_key)
 
 	if author != post.author:
 
 		url = reverse('blog_home')
-		return HttpResponseRedirect(url) 
+		return HttpResponseRedirect(url)
 
-	if status is None: 
+	if request.method == 'POST':
 
-		# Redirect to confirmation page 
+		if request.POST.get('status') == 'confirm':
 
-		return render(request, 'delete_post_confirmation.html', {'post' : post, 'author' : author})
+			print('Deleting post right now.')
+			post.delete()
 
-	else: 
+		return HttpResponseRedirect(reverse('blog_home'))
 
-		if post.author.username == author.username: 
-
-			# Delete post if author is logged in user 
-
-			if status == 'confirm': 
-
-				print('Deleting post right now.') 
-				post.delete() 
-				url = reverse('blog_home')
-				return HttpResponseRedirect(url) 
-
-			else:
-
-				url = reverse('blog_home')
-				return HttpResponseRedirect(url) 
-
-		else: 
-
-			message = 'Uh oh! Logged in user not the author.' 
-			print(message) 
-			return None 
+	# GET - show the confirmation page
+	return render(request, 'delete_post_confirmation.html', {'post' : post, 'author' : author})
 

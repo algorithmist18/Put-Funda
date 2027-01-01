@@ -43,7 +43,15 @@ def get_env(name, default=None):
 SECRET_KEY = get_env('DJANGO_SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() == 'true'
+#
+# Vercel always sets VERCEL=1 in its runtime. DEBUG is forced off there no
+# matter what DJANGO_DEBUG is set to, so a misconfigured env var (or one
+# left over from testing) can never leave debug error pages - full
+# tracebacks, local variables, every setting including SECRET_KEY - exposed
+# on the live site. DJANGO_DEBUG still works normally everywhere else
+# (local dev, PythonAnywhere).
+_on_vercel = bool(os.environ.get('VERCEL'))
+DEBUG = (not _on_vercel) and os.environ.get('DJANGO_DEBUG', 'False').lower() == 'true'
 
 ALLOWED_HOSTS = [
     '127.0.0.1',
@@ -70,6 +78,35 @@ CSRF_TRUSTED_ORIGINS = [
 
 if _extra_allowed_host:
     CSRF_TRUSTED_ORIGINS.append('https://{}'.format(_extra_allowed_host))
+
+# HTTPS-only hardening. Gated behind "not DEBUG" so local dev (plain HTTP,
+# no reverse proxy) keeps working - everywhere this app actually runs in
+# production (Vercel, and PythonAnywhere before it) is HTTPS-only.
+if not DEBUG:
+
+    # Vercel's edge terminates TLS and forwards to this app over its
+    # internal network, setting X-Forwarded-Proto so Django can still tell
+    # the original request was HTTPS. Without this, request.is_secure()
+    # always reads False behind the proxy, which would make
+    # SECURE_SSL_REDIRECT below redirect every request in an infinite loop.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+    # Starts at a week rather than Django's commonly-recommended one year -
+    # HSTS is a one-way door (browsers refuse plain HTTP for the whole
+    # duration, for every visitor who's loaded the site since), so this
+    # should ramp up gradually once confirmed working, not start there.
+    #
+    # INCLUDE_SUBDOMAINS and PRELOAD are deliberately left off here rather
+    # than enabled by default: they extend that same one-way commitment to
+    # every subdomain of the apex domain (including ones this app doesn't
+    # serve) and, for PRELOAD, to browsers' hardcoded preload list - not
+    # something to turn on without first confirming no other subdomain
+    # needs plain HTTP, and being ready for how hard preload is to undo.
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 7
 
 
 # Application definition
