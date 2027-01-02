@@ -48,24 +48,36 @@ class QuizQuestion(models.Model):
 	third_answer = models.TextField(blank = True)  
 	contest = models.ForeignKey(Contest, on_delete = models.CASCADE) 
 
-class Submission(models.Model): 	
+# Guests (see blogsite/guest_auth.py's Player/get_current_player) never
+# get a row in the Users table - they're identified purely by a random
+# key kept in their browser session. user is nullable to allow that;
+# guest_key/guest_label are only ever set together, in place of user,
+# never alongside it. Rating/ELO tracking (RatingHistory, Profile.rating)
+# stays real-users-only, so it doesn't need the same treatment - see
+# users_in_contest(), which already filters guests out for that.
 
-	user = models.ForeignKey(User, on_delete = models.CASCADE) 
-	time_taken = models.FloatField() 
-	answer = models.TextField() 
-	question = models.ForeignKey(QuizQuestion, on_delete = models.CASCADE) 
+class Submission(models.Model):
 
-class RatingHistory(models.Model): 
+	user = models.ForeignKey(User, on_delete = models.CASCADE, null = True, blank = True)
+	guest_key = models.CharField(max_length = 40, null = True, blank = True, db_index = True)
+	guest_label = models.CharField(max_length = 20, null = True, blank = True)
+	time_taken = models.FloatField()
+	answer = models.TextField()
+	question = models.ForeignKey(QuizQuestion, on_delete = models.CASCADE)
 
-	user = models.ForeignKey(User, on_delete = models.CASCADE) 
-	contest = models.ForeignKey(Contest, on_delete = models.CASCADE) 
+class RatingHistory(models.Model):
+
+	user = models.ForeignKey(User, on_delete = models.CASCADE)
+	contest = models.ForeignKey(Contest, on_delete = models.CASCADE)
 	rating_before_contest = models.FloatField(default=1500, blank=True, null=True)
-	rating = models.FloatField(default=1500, blank=True, null=True) 
+	rating = models.FloatField(default=1500, blank=True, null=True)
 
 class Leaderboard(models.Model):
 
 	rank = models.IntegerField(default=0, blank=True, null=True)
-	user = models.ForeignKey(User, on_delete = models.CASCADE)
+	user = models.ForeignKey(User, on_delete = models.CASCADE, null = True, blank = True)
+	guest_key = models.CharField(max_length = 40, null = True, blank = True, db_index = True)
+	guest_label = models.CharField(max_length = 20, null = True, blank = True)
 	contest = models.ForeignKey(Contest, on_delete = models.CASCADE)
 	correct_answers = models.IntegerField(default=0, blank=True, null=True)
 	time_taken = models.FloatField(default=0.00, blank=True, null=True)

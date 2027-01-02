@@ -43,16 +43,20 @@
 
 			<tbody>
 				{% for u in users %}
-				<tr{% if request.user.username == u.username %} class="pf-row--me"{% endif %}>
+				<tr{% if viewer_identity_key == u.identity_key %} class="pf-row--me"{% endif %}>
 					<td>{{ u.rank }}</td>
 					<td>
-						<a class="pf-link" href="{% url 'show_user' %}?user={{ u.username }}">{{ u.username }}</a>{% if u.played_late %}*{% endif %}
-						{% if request.user.username == u.username %}<span class="pf-row-me-badge">You</span>{% endif %}
+						{% if u.is_guest %}
+							{{ u.username }} (guest){% if u.played_late %}*{% endif %}
+						{% else %}
+							<a class="pf-link" href="{% url 'show_user' %}?user={{ u.username }}">{{ u.username }}</a>{% if u.played_late %}*{% endif %}
+						{% endif %}
+						{% if viewer_identity_key == u.identity_key %}<span class="pf-row-me-badge">You</span>{% endif %}
 					</td>
 					<td>{{ u.correct_answers }}</td>
 					<td>{% widthratio u.correct_answers total_questions 100 %}%</td>
 					<td class="time-taken">{{ u.time_taken }}</td>
-					{% if request.user == contest.host %}
+					{% if request.user == contest.host and not u.is_guest %}
 						<td><a class="pf-link" href="{% url 'view_user_submissions' %}?username={{ u.username }}&contest_id={{ contest.id }}">Submission</a></td>
 					{% else %}
 						<td class="pf-muted">&mdash;</td>
