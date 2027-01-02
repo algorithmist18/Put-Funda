@@ -29,6 +29,11 @@
 		</div>
 
 		<div class="pf-shell pf-shell--wide">
+			{% for message in messages %}
+			<div class="pf-card pf-card--blue">
+				<div class="pf-card-body">{{ message }}</div>
+			</div>
+			{% endfor %}
 			{% block content %}
 			{% endblock %}
 		</div>

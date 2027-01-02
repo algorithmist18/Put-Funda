@@ -9,6 +9,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth import login, authenticate
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required 
+from django.contrib import messages
 from quiz.forms import QuizForm
 from quiz.models import QuizQuestion, Contest, Submission, RatingHistory, Leaderboard, CONTEST_GENRE_CHOICES
 from blogsite.models import Profile
@@ -808,17 +809,22 @@ def play_contest(request):
 	if not player.is_guest and player.user == contest.host:
 		return redirect('{}?contest_id={}'.format(reverse('view_contest'), contest.id))
 
-	question = QuizQuestion.objects.get(id = question_id)
-	submissions = Submission.objects.filter(question = question, **player.submission_filter())
-	contest_questions = QuizQuestion.objects.filter(contest = contest)
+	contest_questions = list(QuizQuestion.objects.filter(contest = contest))
+	answered_ids = set(Submission.objects.filter(question__contest = contest,
+	**player.submission_filter()).values_list('question_id', flat = True))
+	unanswered = [q for q in contest_questions if q.id not in answered_ids]
 
-	# TODO: If it has been ten minutes since contest started - leave
-	if len(submissions) == len(contest_questions):
-
+	if not contest_questions:
 		return redirect('quiz_home')
 
-	index = len(submissions)
-	question = contest_questions[index]
+	# Nothing left to answer - say so and show where they stand
+	if not unanswered:
+
+		messages.info(request, "You've already played this contest. Here's the leaderboard.")
+		return redirect('{}?contest_id={}'.format(reverse('leaderboard'), contest.id))
+
+	# Anyone coming back part-way through resumes where they left off
+	question = unanswered[0]
 	args = {'player' : player, 'question' : question, 'contest' : contest}
 
 	if request.method == 'POST':
